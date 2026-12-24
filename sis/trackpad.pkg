@@ -3,8 +3,8 @@
 %{"Pribadi"}
 :"Pribadi"
 [0x102752AE],0,0,0,{"S60ProductID"}
-"\\epoc32\\release\\gcce\\urel\\trackpad.exe"-"!:\\sys\\bin\\trackpad.exe"
-"\\epoc32\\data\\z\\private\\10003a3f\\apps\\trackpad_reg.rsc"-"!:\\private\\10003a3f\\import\\apps\\trackpad_reg.rsc"
-"\\epoc32\\data\\z\\resource\\apps\\[E72A0001].rsc"-"c:\\private\\101f875a\\import\\[E72A0001].rsc"
-"\\epoc32\\data\\z\\resource\\apps\\trackpad_loc.rsc"-"!:\\resource\\apps\\trackpad_loc.rsc"
-"\\epoc32\\data\\z\\resource\\apps\\otscroll.mif"-"!:\\resource\\apps\\otscroll.mif"
+"\epoc32\release\gcce\urel\trackpad.exe"-"!:\sys\bin\trackpad.exe"
+"\epoc32\data\z\private\10003a3f\apps\trackpad_reg.rsc"-"!:\private\10003a3f\import\apps\trackpad_reg.rsc"
+"\epoc32\data\z\resource\apps\[E72A0001].rsc"-"c:\private\101f875a\import\[E72A0001].rsc"
+"\epoc32\data\z\resource\apps\trackpad_loc.rsc"-"!:\resource\apps\trackpad_loc.rsc"
+"\epoc32\data\z\resource\apps\otscroll.mif"-"!:\resource\apps\otscroll.mif"
