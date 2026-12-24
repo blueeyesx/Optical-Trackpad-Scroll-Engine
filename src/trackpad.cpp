@@ -2,9 +2,13 @@
 #include <e32property.h>
 #include <w32std.h>
 #include <f32file.h>
+#include <aknapp.h>
+#include <aknappui.h>
+#include <akndoc.h>
+#include <eikstart.h>
 
 const TUid KUid = { 0xE72A0001 };
-_LIT(KIni, "c:\\data\\trackpad.ini");   // "ambang_ms maks_tambahan log"
+_LIT(KIni, "c:\\data\\trackpad.ini");
 _LIT(KLog, "c:\\data\\trackpad.log");
 _LIT(KMutex, "TrackpadE72");
 
@@ -22,8 +26,7 @@ public:
         ReadIni();
         if (iLogging && iLog.Replace(iFs, KLog, EFileWrite) != KErrNone) iLogging = 0;
         User::LeaveIfError(iWs.Connect());
-        iGroup = RWindowGroup(iWs);
-        User::LeaveIfError(iGroup.Construct(1, EFalse));
+        User::LeaveIfError(iGroup.Construct(iWs, 1, EFalse));
         iGroup.SetOrdinalPosition(-1);
         for (TInt i = 0; i < 4; i++)
             {
@@ -56,7 +59,7 @@ private:
         if (type == EEventKey || type == EEventKeyDown || type == EEventKeyUp)
             {
             TInt focus = iWs.GetFocusWindowGroup();
-            iWs.SendEventToWindowGroup(focus, ev);   // teruskan apa adanya
+            iWs.SendEventToWindowGroup(focus, ev);
             if (type == EEventKey) Accelerate(*ev.Key(), focus);
             iWs.Flush();
             }
@@ -65,7 +68,7 @@ private:
 
     void Accelerate(const TKeyEvent& aKey, TInt aFocus)
         {
-        if (aKey.iRepeats > 0) { Stop(); return; }  // tombol ditahan: biarkan bawaan
+        if (aKey.iRepeats > 0) { Stop(); return; }
         TTime now;
         now.UniversalTime();
         TInt ms = I64INT(now.MicroSecondsFrom(iLast).Int64() / 1000);
@@ -103,7 +106,7 @@ private:
         *ev.Key() = s.iKey;
         s.iWs.SendEventToWindowGroup(s.iFocus, ev);
         s.iWs.Flush();
-        s.iDelay += 12000;               // melambat (inersia)
+        s.iDelay += 12000;
         if (--s.iLeft > 0) s.Schedule();
         return 0;
         }
@@ -131,39 +134,73 @@ private:
     TInt iFocus, iStreak, iLeft, iDelay, iThreshold, iMax, iLogging;
     };
 
-// Membuka aplikasi lagi = mematikan yang sedang jalan
+class CTrackpadAppUi;
+
 class CQuit : public CActive
     {
 public:
-    CQuit() : CActive(EPriorityStandard) { CActiveScheduler::Add(this); }
+    CQuit(CTrackpadAppUi& aAppUi) : CActive(EPriorityStandard), iAppUi(aAppUi) { CActiveScheduler::Add(this); }
     void StartL()
         {
         TSecurityPolicy pass(TSecurityPolicy::EAlwaysPass);
-        RProperty::Define(KUid, 1, RProperty::EInt, pass, pass);
+        TInt err = RProperty::Define(KUid, 1, RProperty::EInt, pass, pass);
+        if (err != KErrNone && err != KErrAlreadyExists) User::Leave(err);
         User::LeaveIfError(iProp.Attach(KUid, 1));
         iProp.Subscribe(iStatus);
         SetActive();
         }
     ~CQuit() { Cancel(); iProp.Close(); }
 private:
-    void RunL() { CActiveScheduler::Stop(); }
+    void RunL();
     void DoCancel() { iProp.Cancel(); }
     RProperty iProp;
+    CTrackpadAppUi& iAppUi;
     };
 
-static void RunAppL()
+class CTrackpadAppUi : public CAknAppUi
     {
-    CActiveScheduler* sched = new (ELeave) CActiveScheduler;
-    CleanupStack::PushL(sched);
-    CActiveScheduler::Install(sched);
-    CQuit* quit = new (ELeave) CQuit;
-    CleanupStack::PushL(quit);
-    quit->StartL();
-    CPad* pad = new (ELeave) CPad;
-    CleanupStack::PushL(pad);
-    pad->StartL();
-    CActiveScheduler::Start();
-    CleanupStack::PopAndDestroy(3, sched);
+public:
+    void ConstructL()
+        {
+        BaseConstructL();
+        iQuit = new(ELeave) CQuit(*this);
+        iQuit->StartL();
+        iPad = new(ELeave) CPad;
+        iPad->StartL();
+        }
+    ~CTrackpadAppUi()
+        {
+        delete iQuit;
+        delete iPad;
+        }
+private:
+    CQuit* iQuit;
+    CPad* iPad;
+    };
+
+void CQuit::RunL()
+    {
+    iAppUi.Exit();
+    }
+
+class CTrackpadDocument : public CAknDocument
+    {
+public:
+    CTrackpadDocument(CEikApplication& aApp) : CAknDocument(aApp) {}
+private:
+    CEikAppUi* CreateAppUiL() { return new(ELeave) CTrackpadAppUi; }
+    };
+
+class CTrackpadApplication : public CAknApplication
+    {
+private:
+    TUid AppDllUid() const { return TUid::Uid(0xE72A0001); }
+    CApaDocument* CreateDocumentL() { return new(ELeave) CTrackpadDocument(*this); }
+    };
+
+LOCAL_C CApaApplication* NewApplication()
+    {
+    return new CTrackpadApplication;
     }
 
 GLDEF_C TInt E32Main()
@@ -176,10 +213,5 @@ GLDEF_C TInt E32Main()
         return KErrNone;
         }
     if (err != KErrNone) return err;
-    CTrapCleanup* cleanup = CTrapCleanup::New();
-    if (!cleanup) return KErrNoMemory;
-    TRAP(err, RunAppL());
-    delete cleanup;
-    mutex.Close();
-    return err;
+    return EikStart::RunApplication(NewApplication);
     }
