@@ -172,9 +172,14 @@ jobs:
             python:2.7-slim-buster \
             sh -ec '
               export PATH="/shim:$PATH"
+              # simplesis tidak menerima --caps. Buat SIS terlebih dahulu,\
+              # lalu terapkan capability ke executable melalui signsis.\
               python /ensymble/ensymble.py simplesis \
-                --uid='"$UID3"' --version=1.0.0 --lang=EN --caps=SwEvent \
-                --caption="OT Scroll" --vendor=Pribadi OTScroll OTScroll.sisx
+                --uid='"$UID3"' --version=1.0.0 --lang=EN \
+                --caption="OT Scroll" --vendor=Pribadi OTScroll OTScroll-unsigned.sis
+              python /ensymble/ensymble.py signsis \
+                --execaps=SwEvent OTScroll-unsigned.sis OTScroll.sisx
+              rm -f OTScroll-unsigned.sis
               chown -R "$HOST_UID:$HOST_GID" /work
             '
 
