@@ -5,20 +5,20 @@ VENDORID    0
 SECUREID    0xE72A0001
 CAPABILITY  SwEvent
 
-SOURCEPATH  ..\\src
+SOURCEPATH  ..\src
 SOURCE      trackpad.cpp
 
 START RESOURCE trackpad_loc.rss
 HEADER
-TARGETPATH \\resource\\apps
+TARGETPATH \resource\apps
 END
 START RESOURCE trackpad_reg.rss
-TARGETPATH \\private\\10003a3f\\apps
+TARGETPATH \private\10003a3f\apps
 END
 START RESOURCE trackpad_start.rss
 TARGET [E72A0001]
-TARGETPATH \\resource\\apps
+TARGETPATH \resource\apps
 END
 
-SYSTEMINCLUDE \\epoc32\\include
+SYSTEMINCLUDE \epoc32\include
 LIBRARY euser.lib ws32.lib efsrv.lib
