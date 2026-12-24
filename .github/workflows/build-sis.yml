@@ -126,15 +126,22 @@ jobs:
           ambil 'trackpad_reg.rsc' private/10003a3f/import/apps/trackpad_reg.rsc
           ambil 'trackpad_start.rsc' 'private/101f875a/import/[E72A0001].rsc'
 
-          # Ikon: MIF berisi SVG, dibuat tanpa mifconv
-          python3 - "$GITHUB_WORKSPACE/gfx/otscroll.svg" "$P/resource/apps/otscroll.mif" <<'PY'
-          import struct, sys
-          svg = open(sys.argv[1], "rb").read()
-          icon = b"C##4" + struct.pack("<7I", 1, 32, len(svg), 1, 11, 0, 4) + svg
-          off, n = 32, len(icon)
-          mif = b"B##4" + struct.pack("<3I", 2, 16, 2) + struct.pack("<4I", off, n, off, n) + icon
-          open(sys.argv[2], "wb").write(mif)
-          PY
+          # Buat MIF dengan converter resmi Symbian, bukan header MIF buatan.
+          MIFCONV="$(find "$EPOCROOT/epoc32/tools" -maxdepth 2 -iname 'mifconv.exe' -o -iname 'mifconv' | head -1)"
+          test -n "$MIFCONV" || { echo "::error::mifconv tidak ditemukan di SDK"; exit 1; }
+          if [[ "$MIFCONV" == *.exe ]]; then
+            wine "$MIFCONV" "$P/resource/apps/otscroll.mif" /X /c32 "$GITHUB_WORKSPACE/gfx/otscroll.svg"
+          else
+            "$MIFCONV" "$P/resource/apps/otscroll.mif" /X /c32 "$GITHUB_WORKSPACE/gfx/otscroll.svg"
+          fi
+          test -s "$P/sys/bin/trackpad.exe"
+          test -s "$P/resource/apps/trackpad_loc.rsc"
+          test -s "$P/private/10003a3f/import/apps/trackpad_reg.rsc"
+          test -s "$P/resource/apps/otscroll.mif"
+          echo "=== Isi paket yang akan dipasang ==="
+          find "$P" -type f -printf '%P %s bytes\\n' | sort
+          echo "=== Ukuran executable ==="
+          wc -c "$P/sys/bin/trackpad.exe"
 
       - name: Package SISX
         run: |
