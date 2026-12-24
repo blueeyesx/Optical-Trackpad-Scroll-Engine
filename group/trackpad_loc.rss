@@ -1,0 +1,12 @@
+NAME OTSC
+#include <appinfo.rh>
+RESOURCE LOCALISABLE_APP_INFO r_loc
+    {
+    short_caption = "OT Scroll";
+    caption_and_icon = CAPTION_AND_ICON_INFO
+        {
+        caption = "OT Scroll";
+        number_of_icons = 1;
+        icon_file = "\\resource\\apps\\otscroll.mif";
+        };
+    }
