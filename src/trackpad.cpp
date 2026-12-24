@@ -26,7 +26,8 @@ public:
         ReadIni();
         if (iLogging && iLog.Replace(iFs, KLog, EFileWrite) != KErrNone) iLogging = 0;
         User::LeaveIfError(iWs.Connect());
-        User::LeaveIfError(iGroup.Construct(iWs, 1, EFalse));
+        iGroup = RWindowGroup(iWs);
+        User::LeaveIfError(iGroup.Construct(1, EFalse));
         iGroup.SetOrdinalPosition(-1);
         for (TInt i = 0; i < 4; i++)
             {
@@ -160,6 +161,7 @@ private:
 class CTrackpadAppUi : public CAknAppUi
     {
 public:
+    CTrackpadAppUi() : iQuit(NULL), iPad(NULL) {}
     void ConstructL()
         {
         BaseConstructL();
