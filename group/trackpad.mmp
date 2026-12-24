@@ -5,23 +5,21 @@ VENDORID    0
 SECUREID    0xE72A0001
 CAPABILITY  SwEvent
 
-SOURCEPATH  ..\src
+SOURCEPATH  ..\\src
 SOURCE      trackpad.cpp
 
-// berkas resource ada di folder group, bukan src
 SOURCEPATH  .
-
 START RESOURCE trackpad_loc.rss
 HEADER
-TARGETPATH \resource\apps
+TARGETPATH \\resource\\apps
 END
 START RESOURCE trackpad_reg.rss
-TARGETPATH \private\10003a3f\apps
+TARGETPATH \\private\\10003a3f\\import\\apps
 END
 START RESOURCE trackpad_start.rss
 TARGET [E72A0001]
-TARGETPATH \resource\apps
+TARGETPATH \\private\\101f875a\\import
 END
 
-SYSTEMINCLUDE \epoc32\include
-LIBRARY euser.lib ws32.lib efsrv.lib
+SYSTEMINCLUDE \\epoc32\\include
+LIBRARY euser.lib ws32.lib efsrv.lib apparc.lib cone.lib eikcore.lib avkon.lib
