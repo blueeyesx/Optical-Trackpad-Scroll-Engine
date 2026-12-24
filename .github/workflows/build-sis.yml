@@ -135,9 +135,9 @@ jobs:
             MIF_WIN="$(winepath -w "$P/resource/apps/otscroll.mif")"
             MBG_WIN="$(winepath -w "$P/resource/apps/otscroll.mbg")"
             SVG_WIN="$(winepath -w "$GITHUB_WORKSPACE/gfx/otscroll.svg")"
-            WINEDEBUG=-all wine "$MIFCONV" "$MIF_WIN" "/H$MBG_WIN" /OPT /c32 "$SVG_WIN"
+            WINEDEBUG=-all wine "$MIFCONV" "$MIF_WIN" "/H$MBG_WIN" /OPT/c32 "$SVG_WIN"
           else
-            "$MIFCONV" "$P/resource/apps/otscroll.mif" "/H$P/resource/apps/otscroll.mbg" /OPT /c32 "$GITHUB_WORKSPACE/gfx/otscroll.svg"
+            "$MIFCONV" "$P/resource/apps/otscroll.mif" "/H$P/resource/apps/otscroll.mbg" /OPT/c32 "$GITHUB_WORKSPACE/gfx/otscroll.svg"
           fi
           test -s "$P/resource/apps/otscroll.mif"
           test -s "$P/resource/apps/otscroll.mbg"
