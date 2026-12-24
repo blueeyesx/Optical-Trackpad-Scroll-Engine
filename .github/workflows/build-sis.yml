@@ -1,0 +1,192 @@
+name: Build OT Scroll SISX (S60v3 FP2)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      UID3: "0xE72A0001"
+      TOOLCHAIN_REPO: "https://github.com/RetroSym/symbian-s60v3-toolchain.git"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preflight - periksa proyek
+        run: |
+          for f in group/bld.inf group/trackpad.mmp group/trackpad_loc.rss group/trackpad_reg.rss group/trackpad_start.rss src/trackpad.cpp gfx/otscroll.svg; do
+            test -s "$f" || { echo "::error::berkas wajib tidak ada: $f"; exit 1; }
+          done
+
+      - name: Install host dependencies
+        run: |
+          set -eu
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc g++ make perl flex bison zlib1g-dev \
+            unzip curl git python3 unshield libc6:i386 libstdc++6:i386
+
+      - name: Set up RetroSym S60v3 toolchain (FP2)
+        run: |
+          set -eu
+          git clone --depth 1 "$TOOLCHAIN_REPO" "$RUNNER_TEMP/symbian-s60v3-toolchain"
+          cd "$RUNNER_TEMP/symbian-s60v3-toolchain"
+          # Lewati unduhan Belle SDK (848 MB) yang tidak dipakai; FP2 tetap diunduh.
+          sed -i "s#FILES=\$(cut -d' ' -f3 SHA256SUMS)#FILES=\$(grep -v 'Nokia_Symbian_Belle_SDK_v1.0.zip' SHA256SUMS | cut -d' ' -f3)#" fetch.sh
+          bash setup.sh
+          echo "--- isi toolchain ---"; ls -la
+          for e in env.sh; do
+            test -f "$e" || { echo "::error::$e tidak ada di toolchain (lihat daftar di atas)"; exit 1; }
+          done
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          TOOLCHAIN="$RUNNER_TEMP/symbian-s60v3-toolchain"
+          OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT/logs"
+          cp -a "$GITHUB_WORKSPACE/." "$RUNNER_TEMP/work/"
+          cd "$RUNNER_TEMP/work/group"
+          # nama berkas berkurung siku rawan di make: ganti nama saat dikemas
+          sed -i '/^TARGET \[/d' trackpad.mmp
+          set +u
+          source "$TOOLCHAIN/env.sh"
+          set -u
+          # Perl shim host. GnuPoc menghasilkan gcce.make yang memanggil literal
+          # "perl -S makmake.pl"; makefile SDK dapat mengatur PATH-nya sendiri,
+          # sehingga shim PATH biasa tidak cukup. Bungkus make: tepat sebelum
+          # makefile dieksekusi, ganti interpreter recipe menjadi path absolut.
+          PERL_BIN="/usr/bin/perl"
+          test -x "$PERL_BIN"
+          mkdir -p "$RUNNER_TEMP/build-shim"
+          cat > "$RUNNER_TEMP/build-shim/make" <<'MAKEWRAP'
+          #!/usr/bin/env bash
+          set -e
+          # Patch the makefile selected by -f on EVERY make invocation,
+          # including recursive sub-makes and regenerated GCCE recipes.
+          patch_makefile() {
+          local f="$1"
+          case "$f" in
+            *.make|*.gcce)
+              if [ -f "$f" ]; then
+                sed -i -E 's#(^|[^[:alnum:]_./-])perl([[:space:]])#\1/usr/bin/perl\2#g' "$f"
+              fi
+              ;;
+          esac
+          }
+          prev=""
+          for arg in "$@"; do
+          if [ "$prev" = "-f" ]; then
+            patch_makefile "$arg"
+            prev=""
+            continue
+          fi
+          case "$arg" in
+            -f) prev="-f" ;;
+            -f*.make|-f*.gcce) patch_makefile "${arg#-f}" ;;
+            *.make|*.gcce) patch_makefile "$arg" ;;
+          esac
+          done
+          # Preserve this wrapper for recursive $(MAKE) calls.
+          exec /usr/bin/make MAKE="$0" "$@"
+          MAKEWRAP
+          chmod +x "$RUNNER_TEMP/build-shim/make"
+          mkdir -p "$RUNNER_TEMP/perl-shim"
+          ln -sfn "$PERL_BIN" "$RUNNER_TEMP/perl-shim/perl"
+          export PATH="$RUNNER_TEMP/build-shim:$RUNNER_TEMP/perl-shim:/usr/bin:/bin:$PATH"
+          export PERL="$PERL_BIN"
+          bldmake bldfiles 2>&1 | tee "$OUT/logs/bldmake.log"
+          abld makefile gcce 2>&1 | tee "$OUT/logs/makefile.log"
+          find "$EPOCROOT/epoc32/build" -type f \( -name '*.make' -o -name '*.gcce' \) \
+            -exec sed -i -E 's#(^|[^[:alnum:]_./-])perl([[:space:]])#\1/usr/bin/perl\2#g' {} +
+          abld build -keepgoing gcce urel 2>&1 | tee "$OUT/logs/abld.log"
+          if grep -qiE "(^|[^a-z])error[: ]|\*\*\* \[|No rule to make target" "$OUT/logs/abld.log"; then
+            echo "::error::abld melaporkan galat (lihat artifact build-logs)"; exit 1
+          fi
+
+          P="$RUNNER_TEMP/pack/OTScroll"
+          mkdir -p "$P/sys/bin" "$P/resource/apps" "$P/private/10003a3f/import/apps" "$P/private/101f875a/import"
+          ambil() {
+            local f
+            f=$(find "$EPOCROOT/epoc32" -ipath "*/$1" -type f | head -1)
+            test -n "$f" || { echo "::error::keluaran tidak ditemukan: $1"; exit 1; }
+            cp "$f" "$P/$2"
+          }
+          ambil 'gcce/urel/trackpad.exe' sys/bin/trackpad.exe
+          ambil 'trackpad_loc.rsc' resource/apps/trackpad_loc.rsc
+          ambil 'trackpad_reg.rsc' private/10003a3f/import/apps/trackpad_reg.rsc
+          ambil 'trackpad_start.rsc' 'private/101f875a/import/[E72A0001].rsc'
+
+          # Ikon: MIF berisi SVG, dibuat tanpa mifconv
+          python3 - "$GITHUB_WORKSPACE/gfx/otscroll.svg" "$P/resource/apps/otscroll.mif" <<'PY'
+          import struct, sys
+          svg = open(sys.argv[1], "rb").read()
+          icon = b"C##4" + struct.pack("<7I", 1, 32, len(svg), 1, 11, 0, 4) + svg
+          off, n = 32, len(icon)
+          mif = b"B##4" + struct.pack("<3I", 2, 16, 2) + struct.pack("<4I", off, n, off, n) + icon
+          open(sys.argv[2], "wb").write(mif)
+          PY
+
+      - name: Package SISX
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/lonetwin/ensymble.git "$RUNNER_TEMP/ensymble" \
+            || git clone --depth 1 https://github.com/ensymble/ensymble.git "$RUNNER_TEMP/ensymble"
+          # Ensymble memakai "openssl dgst -dss1" yang sudah dihapus sejak OpenSSL 1.1.
+          # Bungkus openssl: ganti -dss1 dengan -sha1 dan simpan pesan galat aslinya.
+          mkdir -p "$RUNNER_TEMP/ssl-shim"
+          cat > "$RUNNER_TEMP/ssl-shim/openssl" <<'SSLWRAP'
+          #!/bin/sh
+          # Ensymble bisa mengirim seluruh perintah sebagai satu argumen: pecah dulu.
+          if [ "$#" -eq 1 ]; then set -f; set -- $1; set +f; fi
+          n=$#
+          while [ "$n" -gt 0 ]; do
+            a=$1; shift
+            [ "$a" = "-dss1" ] && a=-sha1
+            set -- "$@" "$a"
+            n=$((n-1))
+          done
+          echo "openssl $*" >> /work/openssl.log
+          /usr/bin/openssl "$@" 2> /tmp/ssl.err
+          r=$?
+          cat /tmp/ssl.err >> /work/openssl.log
+          cat /tmp/ssl.err >&2
+          exit $r
+          SSLWRAP
+          chmod +x "$RUNNER_TEMP/ssl-shim/openssl"
+          docker run --rm \
+            -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+            -v "$RUNNER_TEMP/pack:/work" \
+            -v "$RUNNER_TEMP/ensymble:/ensymble:ro" \
+            -v "$RUNNER_TEMP/ssl-shim:/shim:ro" \
+            -w /work \
+            python:2.7-slim-buster \
+            sh -ec '
+              export PATH="/shim:$PATH"
+              python /ensymble/ensymble.py simplesis \
+                --uid='"$UID3"' --version=1.0.0 --lang=EN --caps=SwEvent \
+                --caption="OT Scroll" --vendor=Pribadi OTScroll OTScroll.sisx
+              chown -R "$HOST_UID:$HOST_GID" /work
+            '
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OTScroll-sisx
+          path: ${{ runner.temp }}/pack/OTScroll.sisx
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-logs
+          path: ${{ runner.temp }}/out/logs/*.log
+          if-no-files-found: ignore
