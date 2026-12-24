@@ -8,6 +8,9 @@ CAPABILITY  SwEvent
 SOURCEPATH  ..\src
 SOURCE      trackpad.cpp
 
+// berkas resource ada di folder group, bukan src
+SOURCEPATH  .
+
 START RESOURCE trackpad_loc.rss
 HEADER
 TARGETPATH \resource\apps
