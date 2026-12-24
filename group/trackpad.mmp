@@ -1,0 +1,24 @@
+TARGET      trackpad.exe
+TARGETTYPE  exe
+UID         0x100039CE 0xE72A0001
+VENDORID    0
+SECUREID    0xE72A0001
+CAPABILITY  SwEvent
+
+SOURCEPATH  ..\\src
+SOURCE      trackpad.cpp
+
+START RESOURCE trackpad_loc.rss
+HEADER
+TARGETPATH \\resource\\apps
+END
+START RESOURCE trackpad_reg.rss
+TARGETPATH \\private\\10003a3f\\apps
+END
+START RESOURCE trackpad_start.rss
+TARGET [E72A0001]
+TARGETPATH \\resource\\apps
+END
+
+SYSTEMINCLUDE \\epoc32\\include
+LIBRARY euser.lib ws32.lib efsrv.lib
