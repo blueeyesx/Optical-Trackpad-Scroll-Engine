@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 120
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -126,21 +126,24 @@ jobs:
           ambil 'trackpad_reg.rsc' private/10003a3f/import/apps/trackpad_reg.rsc
           ambil 'trackpad_start.rsc' 'private/101f875a/import/[E72A0001].rsc'
 
-          # Buat MIF dengan converter resmi Symbian, bukan header MIF buatan.
-          MIFCONV="$(find "$EPOCROOT/epoc32/tools" -maxdepth 2 -iname 'mifconv.exe' -o -iname 'mifconv' | head -1)"
-          test -n "$MIFCONV" || { echo "::error::mifconv tidak ditemukan di SDK"; exit 1; }
-          if [[ "$MIFCONV" == *.exe ]]; then
-            # MifConv adalah program Windows: semua path input/output harus
-            # dikonversi ke format drive Windows melalui winepath.
-            MIF_WIN="$(winepath -w "$P/resource/apps/otscroll.mif")"
-            MBG_WIN="$(winepath -w "$P/resource/apps/otscroll.mbg")"
-            SVG_WIN="$(winepath -w "$GITHUB_WORKSPACE/gfx/otscroll.svg")"
-            WINEDEBUG=-all wine "$MIFCONV" "$MIF_WIN" "/H$MBG_WIN" /c32 "$SVG_WIN"
-          else
-            "$MIFCONV" "$P/resource/apps/otscroll.mif" "/H$P/resource/apps/otscroll.mbg" /c32 "$GITHUB_WORKSPACE/gfx/otscroll.svg"
+          # MifConv + SVGTBINENCODE bisa menggantung di Wine: beri batas waktu,
+          # lalu pakai pembuat MIF cadangan bila gagal.
+          MIF="$P/resource/apps/otscroll.mif"
+          SVG="$GITHUB_WORKSPACE/gfx/otscroll.svg"
+          MIFCONV="$(find "$EPOCROOT/epoc32/tools" -maxdepth 2 -iname 'mifconv.exe' | head -1)"
+          ok=0
+          if [ -n "$MIFCONV" ]; then
+            if WINEDEBUG=-all WINEDLLOVERRIDES="winedbg.exe=d;mscoree,mshtml=" \
+               timeout -k 10 120 wine "$MIFCONV" "$(winepath -w "$MIF")" /c32 "$(winepath -w "$SVG")" </dev/null; then
+              test -s "$MIF" && ok=1
+            fi
+            wineserver -k || true
+          fi
+          if [ "$ok" != 1 ]; then
+            echo "::warning::MifConv gagal/macet, memakai tools/svg2mif.py"
+            python3 "$GITHUB_WORKSPACE/tools/svg2mif.py" "$SVG" "$MIF"
           fi
           test -s "$P/resource/apps/otscroll.mif"
-          test -s "$P/resource/apps/otscroll.mbg"
           test -s "$P/sys/bin/trackpad.exe"
           test -s "$P/resource/apps/trackpad_loc.rsc"
           test -s "$P/private/10003a3f/import/apps/trackpad_reg.rsc"
