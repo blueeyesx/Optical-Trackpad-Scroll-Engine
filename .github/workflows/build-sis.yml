@@ -33,7 +33,7 @@ jobs:
           sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y build-essential gcc g++ make perl flex bison zlib1g-dev \
-            unzip curl git python3 unshield libc6:i386 libstdc++6:i386
+            unzip curl git python3 unshield libc6:i386 libstdc++6:i386 wine wine32:i386
 
       - name: Set up RetroSym S60v3 toolchain (FP2)
         run: |
