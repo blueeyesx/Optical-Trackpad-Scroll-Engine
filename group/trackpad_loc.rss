@@ -7,6 +7,6 @@ RESOURCE LOCALISABLE_APP_INFO r_loc
         {
         caption = "OT Scroll";
         number_of_icons = 1;
-        icon_file = "\\resource\\apps\\otscroll.mbm";
+        icon_file = "\\resource\\apps\\otscroll.mif";
         };
     }
