@@ -1,0 +1,12 @@
+TARGET      otscrolld.exe
+TARGETTYPE  exe
+UID         0x100039CE 0xE72A0002
+VENDORID    0
+SECUREID    0xE72A0002
+CAPABILITY  SwEvent
+
+SOURCEPATH  ..\src
+SOURCE      otscrolld.cpp
+
+SYSTEMINCLUDE \epoc32\include
+LIBRARY euser.lib ws32.lib efsrv.lib apgrfx.lib
