@@ -23,7 +23,7 @@ jobs:
 
       - name: Preflight - periksa proyek
         run: |
-          for f in group/bld.inf group/trackpad.mmp group/trackpad_loc.rss group/trackpad_reg.rss group/trackpad_start.rss src/trackpad.cpp tools/mkicon.py; do
+          for f in group/bld.inf group/trackpad.mmp group/trackpad_loc.rss group/trackpad_reg.rss group/trackpad_start.rss src/trackpad.cpp tools/svg2mif.py; do
             test -s "$f" || { echo "::error::berkas wajib tidak ada: $f"; exit 1; }
           done
 
@@ -126,13 +126,8 @@ jobs:
           ambil 'trackpad_reg.rsc' private/10003a3f/import/apps/trackpad_reg.rsc
           ambil 'trackpad_start.rsc' 'private/101f875a/import/[E72A0001].rsc'
 
-          # Ikon bitmap (MBM) dibuat dengan bmconv native, tanpa Wine/SVG.
-          BMCONV="$(find "$EPOCROOT/epoc32/tools" -maxdepth 1 -name bmconv -type f | head -1)"
-          test -n "$BMCONV" || BMCONV="$(command -v bmconv)"
-          (cd "$RUNNER_TEMP" && python3 "$GITHUB_WORKSPACE/tools/mkicon.py" \
-            && "$BMCONV" otscroll.mbm /c24icon.bmp /8mask.bmp \
-            && cp otscroll.mbm "$P/resource/apps/otscroll.mbm")
-          test -s "$P/resource/apps/otscroll.mbm"
+          python3 "$GITHUB_WORKSPACE/tools/svg2mif.py" "$GITHUB_WORKSPACE/gfx/otscroll.svg" "$P/resource/apps/otscroll.mif"
+          test -s "$P/resource/apps/otscroll.mif"
           test -s "$P/sys/bin/trackpad.exe"
           test -s "$P/resource/apps/trackpad_loc.rsc"
           test -s "$P/private/10003a3f/import/apps/trackpad_reg.rsc"
@@ -180,7 +175,7 @@ jobs:
               # simplesis tidak menerima --caps. Buat SIS terlebih dahulu,\
               # lalu terapkan capability ke executable melalui signsis.\
               python /ensymble/ensymble.py simplesis \
-                --uid='"$UID3"' --version=1.2.0 --lang=EN \
+                --uid='"$UID3"' --version=2.0.0 --lang=EN \
                 --caption="OT Scroll" --vendor=Pribadi OTScroll OTScroll-unsigned.sis
               python /ensymble/ensymble.py signsis \
                 --execaps=SwEvent OTScroll-unsigned.sis OTScroll.sisx
