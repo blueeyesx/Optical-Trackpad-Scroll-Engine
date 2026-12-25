@@ -1,5 +1,9 @@
 NAME OTSC
+#include <eikon.rh>
 #include <appinfo.rh>
+
+RESOURCE RSS_SIGNATURE { }
+RESOURCE TBUF { buf = ""; }
 RESOURCE LOCALISABLE_APP_INFO r_loc
     {
     short_caption = "OT Scroll";
