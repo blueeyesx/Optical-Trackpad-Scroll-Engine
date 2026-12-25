@@ -1,0 +1,16 @@
+NAME OTTG
+#include <eikon.rh>
+#include <appinfo.rh>
+
+RESOURCE RSS_SIGNATURE { }
+RESOURCE TBUF { buf = ""; }
+RESOURCE LOCALISABLE_APP_INFO r_loc
+    {
+    short_caption = "OT Scroll ON/OFF";
+    caption_and_icon = CAPTION_AND_ICON_INFO
+        {
+        caption = "OT Scroll ON/OFF";
+        number_of_icons = 1;
+        icon_file = "\\resource\\apps\\otstog.mif";
+        };
+    }

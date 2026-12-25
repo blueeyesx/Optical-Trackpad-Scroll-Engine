@@ -8,5 +8,10 @@ CAPABILITY  SwEvent
 SOURCEPATH  ..\src
 SOURCE      otscrolld.cpp
 
+SOURCEPATH  .
+START RESOURCE otscrolld_start.rss
+TARGETPATH \private\101f875a\import
+END
+
 SYSTEMINCLUDE \epoc32\include
 LIBRARY euser.lib ws32.lib efsrv.lib apgrfx.lib

@@ -1,0 +1,6 @@
+#include <startupitem.rh>
+RESOURCE STARTUP_ITEM_INFO r_startup
+    {
+    executable_name = "c:\\sys\\bin\\otscrolld.exe";
+    recovery = EStartupItemExPolicyNone;
+    }
