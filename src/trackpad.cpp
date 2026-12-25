@@ -23,16 +23,20 @@ struct TCfg { TInt iOn, iMode, iSens, iPhys, iLang; };
 
 // 0 Scroll, 1 Mode, 2 Sensitivitas, 3 Tombol, 4 Bahasa, 5 Sembunyi, 6 Matikan,
 // 7 Standar, 8 Beruntun
-static const TText* const KText[4][9] =
+static const TText* const KText[4][12] =
     {
     { _S("Scroll feature"), _S("Mode"), _S("Sensitivity"), _S("Physical keys"),
-      _S("Language: English"), _S("Hide"), _S("Exit app"), _S("Standard"), _S("Burst") },
+      _S("Language: English"), _S("Hide"), _S("Exit app"), _S("Standard"), _S("Burst"),
+      _S("About"), _S("Version"), _S("Copyright") },
     { _S("Fitur Scroll"), _S("Mode"), _S("Sensitivitas"), _S("Tombol fisik"),
-      _S("Bahasa: Indonesia"), _S("Sembunyikan"), _S("Matikan aplikasi"), _S("Standar"), _S("Beruntun") },
+      _S("Bahasa: Indonesia"), _S("Sembunyikan"), _S("Matikan aplikasi"), _S("Standar"), _S("Beruntun"),
+      _S("Tentang"), _S("Versi"), _S("Hak Cipta") },
     { _S("Fungsi Tatal"), _S("Mod"), _S("Kepekaan"), _S("Kekunci fizikal"),
-      _S("Bahasa: Melayu"), _S("Sembunyikan"), _S("Tutup aplikasi"), _S("Biasa"), _S("Berterusan") },
+      _S("Bahasa: Melayu"), _S("Sembunyikan"), _S("Tutup aplikasi"), _S("Biasa"), _S("Berterusan"),
+      _S("Perihal"), _S("Versi"), _S("Hak Cipta") },
     { _S("Desplazamiento"), _S("Modo"), _S("Sensibilidad"), _S("Teclas f\x00edsicas"),
-      _S("Idioma: Espa\x00f1ol"), _S("Ocultar"), _S("Salir"), _S("Normal"), _S("Continuo") }
+      _S("Idioma: Espa\x00f1ol"), _S("Ocultar"), _S("Salir"), _S("Normal"), _S("Continuo"),
+      _S("Acerca de"), _S("Versi\x00f3n"), _S("Copyright") }
     };
 
 static TInt Window(const TCfg& c) { return 100 + c.iSens * 6; }   // ms
@@ -184,7 +188,7 @@ private:
 class CMenu : public CCoeControl
     {
 public:
-    CMenu(TCfg& aCfg) : iCfg(aCfg), iRow(0) {}
+    CMenu(TCfg& aCfg) : iCfg(aCfg), iRow(0), iAbout(EFalse) {}
     void ConstructL(const TRect& aRect)
         {
         CreateWindowL();
@@ -195,10 +199,16 @@ public:
     TKeyResponse OfferKeyEventL(const TKeyEvent& aKey, TEventCode aType)
         {
         if (aType != EEventKey) return EKeyWasNotConsumed;
+        if (iAbout)   // tombol apa saja kembali ke pengaturan
+            {
+            iAbout = EFalse;
+            DrawNow();
+            return EKeyWasConsumed;
+            }
         TInt step = 0;
         TBool select = aKey.iCode == EKeyDevice3 || aKey.iCode == EKeyEnter;
-        if (aKey.iCode == EKeyUpArrow) iRow = (iRow + 6) % 7;
-        else if (aKey.iCode == EKeyDownArrow) iRow = (iRow + 1) % 7;
+        if (aKey.iCode == EKeyUpArrow) iRow = (iRow + 7) % 8;
+        else if (aKey.iCode == EKeyDownArrow) iRow = (iRow + 1) % 8;
         else if (aKey.iCode == EKeyLeftArrow) step = -1;
         else if (aKey.iCode == EKeyRightArrow) step = 1;
         else if (!select) return EKeyWasNotConsumed;
@@ -210,8 +220,9 @@ public:
             else if (iRow == 2) iCfg.iSens = Max(1, Min(100, iCfg.iSens + (step ? step : 10)));
             else if (iRow == 3) iCfg.iPhys = !iCfg.iPhys;
             else if (iRow == 4) iCfg.iLang = (iCfg.iLang + (step < 0 ? 3 : 1)) % 4;
-            else if (iRow == 5 && select) iCoeEnv->RootWin().SetOrdinalPosition(-1);
-            else if (iRow == 6 && select) { Save(); User::Exit(0); }
+            else if (iRow == 5 && select) iAbout = ETrue;
+            else if (iRow == 6 && select) iCoeEnv->RootWin().SetOrdinalPosition(-1);
+            else if (iRow == 7 && select) { Save(); User::Exit(0); }
             if (iRow < 5) Save();
             }
         DrawNow();
@@ -254,16 +265,30 @@ private:
         gc.SetBrushStyle(CGraphicsContext::ESolidBrush);
         gc.SetBrushColor(KRgbWhite);
         gc.Clear(Rect());
-        TInt h = Rect().Height() / 8;   // judul + 7 baris selalu muat
+        TInt h = Rect().Height() / 9;   // judul + 8 baris selalu muat
         TInt base = (h + font->AscentInPixels()) / 2;
         gc.SetPenColor(KRgbBlack);
-        gc.DrawText(_L("OT Scroll 2.2"), TRect(0, 0, Rect().Width(), h),
+        gc.DrawText(_L("OT Scroll"), TRect(0, 0, Rect().Width(), h),
                     base, CGraphicsContext::ECenter, 0);
         const TText* const* x = KText[iCfg.iLang];
-        for (TInt i = 0; i < 7; i++)
+        if (iAbout)
+            {
+            TBuf<48> line;
+            for (TInt n = 0; n < 3; n++)
+                {
+                if (n == 0) line.Copy(_L("(Optical Trackpad Scroll)"));
+                else if (n == 1) { line.Copy(TPtrC(x[10])); line.Append(_L(": 2.2")); }
+                else { line.Copy(TPtrC(x[11])); line.Append(_L(" \x00a9 2026 NRetro")); }
+                gc.DrawText(line, TRect(0, (n + 2) * h, Rect().Width(), (n + 3) * h),
+                            base, CGraphicsContext::ECenter, 0);
+                }
+            gc.DiscardFont();
+            return;
+            }
+        for (TInt i = 0; i < 8; i++)
             {
             TBuf<48> t;
-            t.Copy(TPtrC(x[i]));
+            t.Copy(TPtrC(x[i == 5 ? 9 : (i > 5 ? i - 1 : i)]));
             if (i < 4)
                 {
                 t.Append(_L(": "));
@@ -281,6 +306,7 @@ private:
 
     TCfg& iCfg;
     TInt iRow;
+    TBool iAbout;
     };
 
 class CTrackpadAppUi : public CAknAppUi
