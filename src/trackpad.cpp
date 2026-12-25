@@ -254,10 +254,11 @@ private:
         gc.SetBrushStyle(CGraphicsContext::ESolidBrush);
         gc.SetBrushColor(KRgbWhite);
         gc.Clear(Rect());
-        TInt h = font->HeightInPixels() + 8;
+        TInt h = Rect().Height() / 8;   // judul + 7 baris selalu muat
+        TInt base = (h + font->AscentInPixels()) / 2;
         gc.SetPenColor(KRgbBlack);
-        gc.DrawText(_L("OT Scroll 2.1"), TRect(0, 0, Rect().Width(), h),
-                    4 + font->AscentInPixels(), CGraphicsContext::ECenter, 0);
+        gc.DrawText(_L("OT Scroll 2.2"), TRect(0, 0, Rect().Width(), h),
+                    base, CGraphicsContext::ECenter, 0);
         const TText* const* x = KText[iCfg.iLang];
         for (TInt i = 0; i < 7; i++)
             {
@@ -273,7 +274,7 @@ private:
             gc.SetBrushColor(i == iRow ? TRgb(30, 106, 200) : KRgbWhite);
             gc.SetPenColor(i == iRow ? KRgbWhite : KRgbBlack);
             TRect r(0, (i + 1) * h, Rect().Width(), (i + 2) * h);
-            gc.DrawText(t, r, 4 + font->AscentInPixels(), CGraphicsContext::ELeft, 6);
+            gc.DrawText(t, r, base, CGraphicsContext::ELeft, 6);
             }
         gc.DiscardFont();
         }
