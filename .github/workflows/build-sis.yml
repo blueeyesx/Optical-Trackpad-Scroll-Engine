@@ -140,6 +140,25 @@ jobs:
             || { echo "::error::path di trackpad_reg.rsc rusak (group/*.rss lama?)"; exit 1; }
           test -s "$P/resource/apps/trackpad_loc.rsc"
           test -s "$P/private/10003a3f/import/apps/trackpad_reg.rsc"
+          # Paket ketiga: versi latar tanpa ikon, dengan autostart
+          D="$RUNNER_TEMP/pack/OTScrollD"
+          mkdir -p "$D/sys/bin" "$D/private/101f875a/import"
+          cp "$RUNNER_TEMP/manual/sys/bin/otscrolld.exe" "$D/sys/bin/"
+          f=$(find "$EPOCROOT/epoc32" -iname 'otscrolld_start.rsc' -type f | head -1)
+          test -n "$f" || { echo "::error::otscrolld_start.rsc tidak ditemukan"; exit 1; }
+          cp "$f" "$D/private/101f875a/import/[E72A0002].rsc"
+          grep -aq 'otscrolld.exe' "$D/private/101f875a/import/[E72A0002].rsc"
+
+          mkdir -p "$D/resource/apps" "$D/private/10003a3f/import/apps"
+          for n in otstog; do
+            for spec in "$n.exe:sys/bin" "${n}_loc.rsc:resource/apps" "${n}_reg.rsc:private/10003a3f/import/apps"; do
+              f=$(find "$EPOCROOT/epoc32" -iname "${spec%%:*}" -type f | head -1)
+              test -n "$f" || { echo "::error::${spec%%:*} tidak ditemukan"; exit 1; }
+              cp "$f" "$D/${spec#*:}/${spec%%:*}"
+            done
+            python3 "$GITHUB_WORKSPACE/tools/svg2mif.py" "$GITHUB_WORKSPACE/gfx/$n.svg" "$D/resource/apps/$n.mif"
+          done
+
           echo "=== Isi paket yang akan dipasang ==="
           find "$P" -type f -printf '%P %s bytes\\n' | sort
           echo "=== Ukuran executable ==="
@@ -195,6 +214,11 @@ jobs:
               python /ensymble/ensymble.py signsis \
                 --execaps=SwEvent OTScroll-unsigned.sis OTScroll.sisx
               rm -f OTScroll-unsigned.sis
+              python /ensymble/ensymble.py simplesis \
+                --uid=0xE72A0002 --version=2.3.0 --lang=EN \
+                --caption="OT Scroll Latar" --vendor=NRetro OTScrollD d.sis
+              python /ensymble/ensymble.py signsis --execaps=SwEvent d.sis OTScroll-onoff.sisx
+              rm -f d.sis
               chown -R "$HOST_UID:$HOST_GID" /work
             '
 
@@ -202,6 +226,12 @@ jobs:
         with:
           name: OTScroll-sisx
           path: ${{ runner.temp }}/pack/OTScroll.sisx
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OTScroll-onoff
+          path: ${{ runner.temp }}/pack/OTScroll-onoff.sisx
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
