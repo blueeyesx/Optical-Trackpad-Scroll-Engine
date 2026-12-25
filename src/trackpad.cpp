@@ -8,7 +8,6 @@
 #include <aknappui.h>
 #include <akndoc.h>
 #include <eikstart.h>
-#include <eikcmds.hrh>
 
 const TUid KUid = { 0xE72A0001 };
 _LIT(KIni, "c:\\data\\otscroll.ini");
@@ -287,7 +286,7 @@ public:
 
     void HandleCommandL(TInt aCommand)
         {
-        if (aCommand == EEikCmdExit) Exit();
+        if (aCommand == 0x100) Exit();   // 0x100 = EEikCmdExit
         }
 
 private:
