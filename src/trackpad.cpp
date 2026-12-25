@@ -8,6 +8,7 @@
 #include <aknappui.h>
 #include <akndoc.h>
 #include <eikstart.h>
+#include <apgwgnam.h>
 
 const TUid KUid = { 0xE72A0001 };
 _LIT(KIni, "c:\\data\\otscroll.ini");
@@ -18,14 +19,24 @@ static const TUint KCodes[4] = { EKeyUpArrow, EKeyDownArrow, EKeyLeftArrow, EKey
 static const TInt KScans[4] = { EStdKeyUpArrow, EStdKeyDownArrow, EStdKeyLeftArrow, EStdKeyRightArrow };
 
 // iMode: 0 = Standar, 1 = Beruntun. iPhys: tombol fisik ikut dipercepat.
-struct TCfg { TInt iOn, iMode, iSens, iPhys; };
+struct TCfg { TInt iOn, iMode, iSens, iPhys, iLang; };
+
+// 0 Scroll, 1 Mode, 2 Sensitivitas, 3 Tombol, 4 Bahasa, 5 Sembunyi, 6 Matikan,
+// 7 Standar, 8 Beruntun
+static const TText* const KText[4][9] =
+    {
+    { _S("Scroll feature"), _S("Mode"), _S("Sensitivity"), _S("Physical keys"),
+      _S("Language: English"), _S("Hide"), _S("Exit app"), _S("Standard"), _S("Burst") },
+    { _S("Fitur Scroll"), _S("Mode"), _S("Sensitivitas"), _S("Tombol fisik"),
+      _S("Bahasa: Indonesia"), _S("Sembunyikan"), _S("Matikan aplikasi"), _S("Standar"), _S("Beruntun") },
+    { _S("Fungsi Tatal"), _S("Mod"), _S("Kepekaan"), _S("Kekunci fizikal"),
+      _S("Bahasa: Melayu"), _S("Sembunyikan"), _S("Tutup aplikasi"), _S("Biasa"), _S("Berterusan") },
+    { _S("Desplazamiento"), _S("Modo"), _S("Sensibilidad"), _S("Teclas f\x00edsicas"),
+      _S("Idioma: Espa\x00f1ol"), _S("Ocultar"), _S("Salir"), _S("Normal"), _S("Continuo") }
+    };
 
 static TInt Window(const TCfg& c) { return 100 + c.iSens * 6; }   // ms
 
-_LIT(KOn, "ON");
-_LIT(KOff, "OFF");
-_LIT(KStd, "Standar");
-_LIT(KBurst, "Beruntun");
 
 class CPad : public CActive
     {
@@ -41,6 +52,11 @@ public:
         iGroup = RWindowGroup(iWs);
         User::LeaveIfError(iGroup.Construct(1, EFalse));
         iGroup.SetOrdinalPosition(-1);
+        // Sembunyikan jendela penangkap tombol dari daftar aplikasi latar.
+        CApaWindowGroupName* name = CApaWindowGroupName::NewLC(iWs);
+        name->SetHidden(ETrue);
+        name->SetWindowGroupName(iGroup);
+        CleanupStack::PopAndDestroy(name);
         for (TInt i = 0; i < 4; i++)
             {
             User::LeaveIfError(iGroup.CaptureKey(KCodes[i], 0, 0));
@@ -181,8 +197,8 @@ public:
         if (aType != EEventKey) return EKeyWasNotConsumed;
         TInt step = 0;
         TBool select = aKey.iCode == EKeyDevice3 || aKey.iCode == EKeyEnter;
-        if (aKey.iCode == EKeyUpArrow) iRow = (iRow + 5) % 6;
-        else if (aKey.iCode == EKeyDownArrow) iRow = (iRow + 1) % 6;
+        if (aKey.iCode == EKeyUpArrow) iRow = (iRow + 6) % 7;
+        else if (aKey.iCode == EKeyDownArrow) iRow = (iRow + 1) % 7;
         else if (aKey.iCode == EKeyLeftArrow) step = -1;
         else if (aKey.iCode == EKeyRightArrow) step = 1;
         else if (!select) return EKeyWasNotConsumed;
@@ -193,9 +209,10 @@ public:
             else if (iRow == 1) iCfg.iMode = !iCfg.iMode;
             else if (iRow == 2) iCfg.iSens = Max(1, Min(100, iCfg.iSens + (step ? step : 10)));
             else if (iRow == 3) iCfg.iPhys = !iCfg.iPhys;
-            else if (iRow == 4 && select) iCoeEnv->RootWin().SetOrdinalPosition(-1);
-            else if (iRow == 5 && select) { Save(); User::Exit(0); }
-            if (iRow < 4) Save();
+            else if (iRow == 4) iCfg.iLang = (iCfg.iLang + (step < 0 ? 3 : 1)) % 4;
+            else if (iRow == 5 && select) iCoeEnv->RootWin().SetOrdinalPosition(-1);
+            else if (iRow == 6 && select) { Save(); User::Exit(0); }
+            if (iRow < 5) Save();
             }
         DrawNow();
         return EKeyWasConsumed;
@@ -209,12 +226,13 @@ public:
         f.Read(buf);
         f.Close();
         TLex8 lex(buf);
-        TInt v[4] = { iCfg.iOn, iCfg.iMode, iCfg.iSens, iCfg.iPhys };
-        for (TInt i = 0; i < 4; i++) { lex.SkipSpace(); if (lex.Val(v[i]) != KErrNone) break; }
+        TInt v[5] = { iCfg.iOn, iCfg.iMode, iCfg.iSens, iCfg.iPhys, iCfg.iLang };
+        for (TInt i = 0; i < 5; i++) { lex.SkipSpace(); if (lex.Val(v[i]) != KErrNone) break; }
         iCfg.iOn = v[0] != 0;
         iCfg.iMode = v[1] != 0;
         iCfg.iSens = Max(1, Min(100, v[2]));
         iCfg.iPhys = v[3] != 0;
+        iCfg.iLang = Max(0, Min(3, v[4]));
         }
 
 private:
@@ -223,7 +241,7 @@ private:
         RFile f;
         if (f.Replace(iCoeEnv->FsSession(), KIni, EFileWrite) != KErrNone) return;
         TBuf8<64> buf;
-        buf.Format(_L8("%d %d %d %d"), iCfg.iOn, iCfg.iMode, iCfg.iSens, iCfg.iPhys);
+        buf.Format(_L8("%d %d %d %d %d"), iCfg.iOn, iCfg.iMode, iCfg.iSens, iCfg.iPhys, iCfg.iLang);
         f.Write(buf);
         f.Close();
         }
@@ -236,20 +254,26 @@ private:
         gc.SetBrushStyle(CGraphicsContext::ESolidBrush);
         gc.SetBrushColor(KRgbWhite);
         gc.Clear(Rect());
-        TInt h = font->HeightInPixels() + 10;
-        for (TInt i = 0; i < 6; i++)
+        TInt h = font->HeightInPixels() + 8;
+        gc.SetPenColor(KRgbBlack);
+        gc.DrawText(_L("OT Scroll 2.1"), TRect(0, 0, Rect().Width(), h),
+                    4 + font->AscentInPixels(), CGraphicsContext::ECenter, 0);
+        const TText* const* x = KText[iCfg.iLang];
+        for (TInt i = 0; i < 7; i++)
             {
             TBuf<48> t;
-            if (i == 0) t.Format(_L("Fitur Scroll: %S"), iCfg.iOn ? &KOn : &KOff);
-            else if (i == 1) t.Format(_L("Mode: %S"), iCfg.iMode ? &KBurst : &KStd);
-            else if (i == 2) t.Format(_L("Sensitivitas: %d"), iCfg.iSens);
-            else if (i == 3) t.Format(_L("Tombol fisik: %S"), iCfg.iPhys ? &KOn : &KOff);
-            else if (i == 4) t.Copy(_L("Sembunyikan"));
-            else t.Copy(_L("Matikan aplikasi"));
+            t.Copy(TPtrC(x[i]));
+            if (i < 4)
+                {
+                t.Append(_L(": "));
+                if (i == 2) t.AppendNum(iCfg.iSens);
+                else if (i == 1) t.Append(TPtrC(x[iCfg.iMode ? 8 : 7]));
+                else t.Append((i == 0 ? iCfg.iOn : iCfg.iPhys) ? _L("ON") : _L("OFF"));
+                }
             gc.SetBrushColor(i == iRow ? TRgb(30, 106, 200) : KRgbWhite);
             gc.SetPenColor(i == iRow ? KRgbWhite : KRgbBlack);
-            TRect r(0, i * h, Rect().Width(), (i + 1) * h);
-            gc.DrawText(t, r, 5 + font->AscentInPixels(), CGraphicsContext::ELeft, 6);
+            TRect r(0, (i + 1) * h, Rect().Width(), (i + 2) * h);
+            gc.DrawText(t, r, 4 + font->AscentInPixels(), CGraphicsContext::ELeft, 6);
             }
         gc.DiscardFont();
         }
@@ -268,6 +292,7 @@ public:
         iCfg.iMode = 0;
         iCfg.iSens = 42;
         iCfg.iPhys = 1;
+        iCfg.iLang = 0;
         iMenu = new(ELeave) CMenu(iCfg);
         iMenu->ConstructL(ApplicationRect());
         iMenu->Load();
