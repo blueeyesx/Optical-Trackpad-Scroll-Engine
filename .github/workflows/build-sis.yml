@@ -129,6 +129,11 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tools/svg2mif.py" "$GITHUB_WORKSPACE/gfx/otscroll.svg" "$P/resource/apps/otscroll.mif"
           test -s "$P/resource/apps/otscroll.mif"
           test -s "$P/sys/bin/trackpad.exe"
+          # Nama & ikon bergantung pada path ini; hentikan bila rusak.
+          grep -aqF '\resource\apps\otscroll.mif' "$P/resource/apps/trackpad_loc.rsc" \
+            || { echo "::error::path ikon di trackpad_loc.rsc rusak (group/*.rss lama?)"; exit 1; }
+          grep -aq 'esource.apps.trackpad_loc' "$P/private/10003a3f/import/apps/trackpad_reg.rsc" \
+            || { echo "::error::path di trackpad_reg.rsc rusak (group/*.rss lama?)"; exit 1; }
           test -s "$P/resource/apps/trackpad_loc.rsc"
           test -s "$P/private/10003a3f/import/apps/trackpad_reg.rsc"
           echo "=== Isi paket yang akan dipasang ==="
@@ -175,7 +180,7 @@ jobs:
               # simplesis tidak menerima --caps. Buat SIS terlebih dahulu,\
               # lalu terapkan capability ke executable melalui signsis.\
               python /ensymble/ensymble.py simplesis \
-                --uid='"$UID3"' --version=2.0.0 --lang=EN \
+                --uid='"$UID3"' --version=2.1.0 --lang=EN \
                 --caption="OT Scroll" --vendor=Pribadi OTScroll OTScroll-unsigned.sis
               python /ensymble/ensymble.py signsis \
                 --execaps=SwEvent OTScroll-unsigned.sis OTScroll.sisx
