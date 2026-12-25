@@ -22,4 +22,4 @@ TARGETPATH \private\101f875a\import
 END
 
 SYSTEMINCLUDE \epoc32\include
-LIBRARY euser.lib ws32.lib efsrv.lib apparc.lib cone.lib eikcore.lib avkon.lib gdi.lib
+LIBRARY euser.lib ws32.lib efsrv.lib apparc.lib cone.lib eikcore.lib avkon.lib gdi.lib apgrfx.lib
