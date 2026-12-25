@@ -20,7 +20,7 @@ static const TInt KScans[4] = { EStdKeyUpArrow, EStdKeyDownArrow, EStdKeyLeftArr
 class CPad : public CActive
     {
 public:
-    CPad() : CActive(EPriorityHigh), iThreshold(150), iMax(4), iLogging(1) { CActiveScheduler::Add(this); }
+    CPad() : CActive(EPriorityHigh), iThreshold(350), iMax(8), iLogging(1) { CActiveScheduler::Add(this); }
 
     void StartL()
         {
