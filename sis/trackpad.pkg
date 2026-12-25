@@ -1,7 +1,7 @@
 &EN
 #{"OT Scroll"},(0xE72A0001),1,0,0,TYPE=SA
-%{"Pribadi"}
-:"Pribadi"
+%{"NRetro"}
+:"NRetro"
 [0x102752AE],0,0,0,{"S60ProductID"}
 "\epoc32\release\gcce\urel\trackpad.exe"-"!:\sys\bin\trackpad.exe"
 "\epoc32\data\z\private\10003a3f\apps\trackpad_reg.rsc"-"!:\private\10003a3f\import\apps\trackpad_reg.rsc"
