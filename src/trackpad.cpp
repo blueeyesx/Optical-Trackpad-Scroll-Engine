@@ -6,6 +6,8 @@
 #include <aknappui.h>
 #include <akndoc.h>
 #include <eikstart.h>
+#include <eikenv.h>
+#include <aknnotewrappers.h>
 
 const TUid KUid = { 0xE72A0001 };
 _LIT(KIni, "c:\\data\\trackpad.ini");
@@ -164,11 +166,15 @@ public:
     CTrackpadAppUi() : iQuit(NULL), iPad(NULL) {}
     void ConstructL()
         {
-        BaseConstructL();
+        // Tidak punya file .rsc aplikasi, jadi harus diberi tahu ke framework.
+        BaseConstructL(ENoAppResourceFile | ENoScreenFurniture);
         iQuit = new(ELeave) CQuit(*this);
         iQuit->StartL();
         iPad = new(ELeave) CPad;
         iPad->StartL();
+        CAknInformationNote* note = new(ELeave) CAknInformationNote(ETrue);
+        note->ExecuteLD(_L("OT Scroll aktif"));
+        iEikonEnv->RootWin().SetOrdinalPosition(-1);
         }
     ~CTrackpadAppUi()
         {
