@@ -180,7 +180,7 @@ jobs:
               # simplesis tidak menerima --caps. Buat SIS terlebih dahulu,\
               # lalu terapkan capability ke executable melalui signsis.\
               python /ensymble/ensymble.py simplesis \
-                --uid='"$UID3"' --version=1.1.0 --lang=EN \
+                --uid='"$UID3"' --version=1.2.0 --lang=EN \
                 --caption="OT Scroll" --vendor=Pribadi OTScroll OTScroll-unsigned.sis
               python /ensymble/ensymble.py signsis \
                 --execaps=SwEvent OTScroll-unsigned.sis OTScroll.sisx
